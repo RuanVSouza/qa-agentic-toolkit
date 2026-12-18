@@ -4,9 +4,10 @@
 
 > **An agentic system that turns a bug ticket into an automated test, a traceable release, and customer-facing release notes — with a human approval gate at every step.**
 
-<!-- Badges go live once the workflows land: replace OWNER/REPO -->
-[![Smoke](https://github.com/OWNER/REPO/actions/workflows/smoke.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/smoke.yml)
-[![Quarantine](https://github.com/OWNER/REPO/actions/workflows/quarantine.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/quarantine.yml)
+<!-- Badges go live once the GitHub Actions workflows land:
+[![Smoke](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/smoke.yml/badge.svg)](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/smoke.yml)
+[![Quarantine](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/quarantine.yml/badge.svg)](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/quarantine.yml)
+-->
 [![Playwright](https://img.shields.io/badge/Playwright-TypeScript-2EAD33)](https://playwright.dev)
 
 This is **not a test suite**. It's the workflow around one.
@@ -15,29 +16,41 @@ The suite is the easy part — anyone can write `expect(page).toHaveURL(...)`. W
 
 This repository is the architecture that handles that everything-else, driven by an AI agent (via `AGENTS.md` + MCP) that **proposes** and a human who **approves** — at the exact points where being wrong is expensive.
 
-Runnable demo against [SauceDemo](https://www.saucedemo.com), using **GitHub Issues** as the ticket tracker.
+Runnable demo against [SauceDemo](https://www.saucedemo.com), using **Jira Cloud** (`KAN`) as the ticket tracker.
 
 ---
 
 ## The flow, end to end
 
 ```mermaid
-flowchart LR
-    A["🎫 Issue #42<br/>label: qa-card"] --> B["🤖 Agent reads + explores<br/>MCP Playwright"]
-    B --> C["📋 Scenarios CT01..CTn"]
-    C -->|🙋 gate| D["🧪 Spec + branch<br/>qa/42-checkout-badge"]
-    D --> E["▶️ Run twice on branch"]
-    E --> F["💬 [QA Validated] 🤖<br/>+ screenshots on issue"]
-    F -->|🙋 gate| G["📝 QA field on issue<br/>How to Test / User Guide"]
-    G -->|🙋 gate| H["📦 PR: spec + coverage/index.json"]
-    H -->|🙋 merge| I["▶️ Confirmation run<br/>on main"]
-    I --> J["💬 [QA Passed] 🤖"]
-    J --> K["🏷️ git tag + released.json"]
-    K --> L["📄 docs/releases/*.md"]
+flowchart TD
+    subgraph S1["1. Validation (PR branch)"]
+        direction LR
+        A["🎫 Jira KAN-42"] --> B["🤖 Agent reads + explores<br/>MCP Playwright"]
+        B --> C["📋 Scenarios CT01..CTn"]
+        C -->|🙋 gate| D["🧪 Spec + branch<br/>qa/KAN-42-checkout-badge"]
+        D --> E["▶️ Run twice on branch"]
+        E --> F["💬 QA Validated 🤖<br/>+ screenshots on Jira"]
+    end
 
-    style C fill:#fff4ce
-    style G fill:#fff4ce
-    style H fill:#fff4ce
+    subgraph S2["2. Review & Confirmation (main)"]
+        direction LR
+        G["📝 QA field on Jira<br/>How to Test / User Guide"] -->|🙋 gate| H["📦 PR: spec + coverage/index.json"]
+        H -->|🙋 merge| I["▶️ Confirmation run<br/>on main"]
+        I --> J["💬 QA Passed 🤖"]
+    end
+
+    subgraph S3["3. Release"]
+        direction LR
+        K["🏷️ git tag + released.json"] --> L["📄 docs/releases/*.md"]
+    end
+
+    F -->|🙋 gate| G
+    J --> K
+
+    style C fill:#fff4ce,color:#1f2328,stroke:#d4a72c
+    style G fill:#fff4ce,color:#1f2328,stroke:#d4a72c
+    style H fill:#fff4ce,color:#1f2328,stroke:#d4a72c
 ```
 
 The yellow nodes and the `🙋 gate` arrows are **mandatory stops**: the agent does not move past them on its own.
@@ -58,7 +71,7 @@ The yellow nodes and the `🙋 gate` arrows are **mandatory stops**: the agent d
 ## Why it matters
 
 **🔗 Traceability from ticket to code to release**
-Every ticket points at a spec. Every spec points back at its ticket (tag `@QA-42`). Every release points at a git tag. Six months later, "was this behavior ever tested?" is a query against `coverage/index.json`, not an archaeology dig through chat history.
+Every ticket points at a spec. Every spec points back at its ticket (tag `@KAN-42`). Every release points at a git tag. Six months later, "was this behavior ever tested?" is a query against `coverage/index.json`, not an archaeology dig through chat history.
 
 **📉 A regression suite that shrinks instead of bloating**
 The suite grows by organized accumulation — one file per module, one `describe` per ticket. `@smoke` is earned, not assigned: only a happy path that already passed post-merge with no retries gets promoted. Anything flaky goes to quarantine with a measured failure rate, not to a `skip` nobody revisits.
@@ -87,8 +100,8 @@ The agent writes, runs, and proposes. The human approves scenarios, customer-fac
 
 - **[Playwright](https://playwright.dev)** + TypeScript — runner and assertions
 - **AI coding agent** (`AGENTS.md`-compatible, e.g. Gemini/Antigravity, Claude Code, Codex) — the agent that executes the workflow
-- **MCP servers** — Playwright (live exploration of the app), GitHub (reading and writing issues)
-- **GitHub Issues** — ticket tracker, with an issue template carrying the workflow's fields
+- **MCP servers** — Playwright (live exploration of the app)
+- **Jira Cloud** — ticket tracker (`KAN`), updated automatically via REST API v3 reporter (`[QA Validated]` / `[QA Passed]` / `[QA Failed]` + screenshots)
 - **GitHub Actions** — smoke on PR, quarantine weekly
 - **Configurable webhook** — Slack, Discord, or Teams for failure notifications
 
@@ -116,10 +129,9 @@ qa-agentic-toolkit/
 │   └── quarantine-registry.json    # quarantined flaky tests, with measured rates
 ├── tasks/                          # agent session memory (ephemeral)
 ├── results/                        # run output, per environment
-├── reporters/                      # github-issue-reporter, chat-webhook
+├── reporters/                      # jira-reporter, chat-webhook
 ├── scripts/                        # detect-flaky, qa-verify, release-summary
 └── .github/
-    ├── ISSUE_TEMPLATE/qa-card.yml  # the "ticket"
     └── workflows/                  # smoke (PR) · quarantine (weekly)
 ```
 
@@ -128,8 +140,8 @@ qa-agentic-toolkit/
 ## Quickstart
 
 ```bash
-git clone https://github.com/OWNER/REPO.git
-cd REPO
+git clone https://github.com/RuanVSouza/qa-agentic-toolkit.git
+cd qa-agentic-toolkit
 npm install
 npx playwright install --with-deps chromium
 
@@ -137,13 +149,13 @@ cp .env.example .env      # optional: only needed for the issue reporter
 npx playwright test       # runs the whole suite against saucedemo.com
 ```
 
-Without a `GITHUB_TOKEN` in `.env` the reporter goes quiet and the suite runs exactly the same — cloning and seeing green requires no credentials.
+Without `JIRA_URL`, `JIRA_EMAIL`, and `JIRA_TOKEN` in `.env` the reporter goes quiet and the suite runs exactly the same — cloning and seeing green requires no credentials.
 
 ```bash
-npx playwright test --grep @QA-42     # only one ticket's test cases
+npx playwright test --grep @KAN-42    # only one ticket's test cases
 npm run test:smoke                    # health check gate + @smoke cases
 npm run test:quarantine               # only the flaky tests under observation
-node scripts/detect-flaky.js "@QA-42" 10
+node scripts/detect-flaky.js "@KAN-42" 10
 ```
 
 ---
@@ -154,7 +166,7 @@ This repo is the public adaptation of a system I ran in production. The architec
 
 | Original system | Here | Why |
 |---|---|---|
-| Jira (`PROJ-1234`) | GitHub Issues (`#42`) | Same ticket concept, public API, actually runs |
+| Internal Jira (`PROJ-1234`) | Public Jira Cloud board (`KAN-42`) | Same ticket workflow and REST API v3 automation |
 | Custom QA field | A `## QA` section in the issue body | No custom fields needed, same release-notes role |
 | Internal wiki | `docs/releases/*.md` | Versioned alongside the code it describes |
 | GitLab MR | GitHub PR | Ticket → code traceability |

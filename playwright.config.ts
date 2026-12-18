@@ -3,7 +3,7 @@ import 'dotenv/config';
 
 // Reporters are configured HERE, never on the command line.
 // Passing --reporter overrides this list and silently kills the issue
-// comments and the webhook notification. See CLAUDE.md.
+// comments and the webhook notification. See AGENTS.md.
 export default defineConfig({
   testDir: './tests',
   outputDir: './test-results',
@@ -16,7 +16,7 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
     ['json', { outputFile: `results/${process.env.REPORTER_MODE ?? 'local'}-latest.json` }],
-    // ['./reporters/github-issue-reporter.ts'],   // posts [QA Validated] / [QA Passed]
+    ['./reporters/jira-reporter.ts'],             // posts [QA Validated] / [QA Passed] / [QA Failed] on Jira
     // ['./reporters/chat-webhook.ts'],            // notifies on failure
   ],
 

@@ -4,9 +4,10 @@
 
 > **Um sistema agentic que transforma um card de bug em teste automatizado, release rastreável e release notes para o cliente — com aprovação humana em cada portão.**
 
-<!-- Badges ativam quando os workflows subirem: troque OWNER/REPO -->
-[![Smoke](https://github.com/OWNER/REPO/actions/workflows/smoke.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/smoke.yml)
-[![Quarantine](https://github.com/OWNER/REPO/actions/workflows/quarantine.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/quarantine.yml)
+<!-- Badges ativam quando os workflows do GitHub Actions subirem:
+[![Smoke](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/smoke.yml/badge.svg)](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/smoke.yml)
+[![Quarantine](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/quarantine.yml/badge.svg)](https://github.com/RuanVSouza/qa-agentic-toolkit/actions/workflows/quarantine.yml)
+-->
 [![Playwright](https://img.shields.io/badge/Playwright-TypeScript-2EAD33)](https://playwright.dev)
 
 Isto **não é uma suíte de testes**. É o workflow em volta dela.
@@ -15,29 +16,41 @@ A suíte é a parte fácil: qualquer um escreve `expect(page).toHaveURL(...)`. O
 
 Este repositório é a arquitetura que resolve esse resto, operada por um agente de IA (via `AGENTS.md` + MCP) que **propõe** e por um humano que **aprova** — nos pontos exatos onde errar custa caro.
 
-Demo executável contra [SauceDemo](https://www.saucedemo.com), usando **GitHub Issues** como card tracker.
+Demo executável contra [SauceDemo](https://www.saucedemo.com), usando **Jira Cloud** (`KAN`) como card tracker.
 
 ---
 
 ## O fluxo, ponta a ponta
 
 ```mermaid
-flowchart LR
-    A["🎫 Issue #42<br/>label: qa-card"] --> B["🤖 Agente lê + navega<br/>MCP Playwright"]
-    B --> C["📋 Cenários CT01..CTn"]
-    C -->|🙋 gate| D["🧪 Spec + branch<br/>qa/42-checkout-badge"]
-    D --> E["▶️ Run 2x na branch"]
-    E --> F["💬 [QA Validated] 🤖<br/>+ screenshots no issue"]
-    F -->|🙋 gate| G["📝 Campo QA no issue<br/>How to Test / User Guide"]
-    G -->|🙋 gate| H["📦 PR: spec + coverage/index.json"]
-    H -->|🙋 merge| I["▶️ Run de confirmação<br/>em main"]
-    I --> J["💬 [QA Passed] 🤖"]
-    J --> K["🏷️ git tag + released.json"]
-    K --> L["📄 docs/releases/*.md"]
+flowchart TD
+    subgraph S1["1. Validação (branch do PR)"]
+        direction LR
+        A["🎫 Jira KAN-42"] --> B["🤖 Agente lê + navega<br/>MCP Playwright"]
+        B --> C["📋 Cenários CT01..CTn"]
+        C -->|🙋 gate| D["🧪 Spec + branch<br/>qa/KAN-42-checkout-badge"]
+        D --> E["▶️ Run 2x na branch"]
+        E --> F["💬 QA Validated 🤖<br/>+ screenshots no Jira"]
+    end
 
-    style C fill:#fff4ce
-    style G fill:#fff4ce
-    style H fill:#fff4ce
+    subgraph S2["2. Revisão e Confirmação (main)"]
+        direction LR
+        G["📝 Campo QA no Jira<br/>How to Test / User Guide"] -->|🙋 gate| H["📦 PR: spec + coverage/index.json"]
+        H -->|🙋 merge| I["▶️ Run de confirmação<br/>em main"]
+        I --> J["💬 QA Passed 🤖"]
+    end
+
+    subgraph S3["3. Release"]
+        direction LR
+        K["🏷️ git tag + released.json"] --> L["📄 docs/releases/*.md"]
+    end
+
+    F -->|🙋 gate| G
+    J --> K
+
+    style C fill:#fff4ce,color:#1f2328,stroke:#d4a72c
+    style G fill:#fff4ce,color:#1f2328,stroke:#d4a72c
+    style H fill:#fff4ce,color:#1f2328,stroke:#d4a72c
 ```
 
 Os blocos amarelos e as setas `🙋 gate` são **paradas obrigatórias**: o agente não avança sozinho.
@@ -58,7 +71,7 @@ Os blocos amarelos e as setas `🙋 gate` são **paradas obrigatórias**: o agen
 ## Por que isso importa
 
 **🔗 Rastreabilidade card → código → release**
-Todo card aponta pro spec. Todo spec aponta pro card (tag `@QA-42`). Toda release aponta pra uma git tag. Seis meses depois, "esse comportamento foi testado?" é uma consulta ao `coverage/index.json`, não uma arqueologia no Slack.
+Todo card aponta pro spec. Todo spec aponta pro card (tag `@KAN-42`). Toda release aponta pra uma git tag. Seis meses depois, "esse comportamento foi testado?" é uma consulta ao `coverage/index.json`, não uma arqueologia no Slack.
 
 **📉 Regressão que encolhe em vez de inchar**
 A suíte cresce por acúmulo organizado — um arquivo por módulo, um `describe` por card. `@smoke` é promoção meritocrática: só entra o happy path que já passou em produção sem retry. O que fica flaky vai pra quarentena com taxa medida, não pra um `skip` que ninguém revisita.
@@ -87,8 +100,8 @@ O agente escreve, roda e propõe. O humano aprova cenários, texto voltado ao cl
 
 - **[Playwright](https://playwright.dev)** + TypeScript — runner e asserções
 - **Agente de IA** (compatível com `AGENTS.md`, ex.: Gemini/Antigravity, Claude Code, Codex) — agente que executa o workflow
-- **MCP servers** — Playwright (navegação no app real), GitHub (leitura/escrita de issues)
-- **GitHub Issues** — card tracker, com template dos campos do fluxo
+- **MCP servers** — Playwright (navegação no app real)
+- **Jira Cloud** — card tracker (`KAN`), atualizado automaticamente via reporter REST API v3 (`[QA Validated]` / `[QA Passed]` / `[QA Failed]` + screenshots)
 - **GitHub Actions** — smoke em PR, quarentena semanal
 - **Webhook configurável** — Slack, Discord ou Teams para notificação de falha
 
@@ -116,10 +129,9 @@ qa-agentic-toolkit/
 │   └── quarantine-registry.json    # flaky em quarentena, com taxa medida
 ├── tasks/                          # memória de sessão do agente (efêmera)
 ├── results/                        # saída das runs, por ambiente
-├── reporters/                      # github-issue-reporter, chat-webhook
+├── reporters/                      # jira-reporter, chat-webhook
 ├── scripts/                        # detect-flaky, qa-verify, release-summary
 └── .github/
-    ├── ISSUE_TEMPLATE/qa-card.yml  # o "card"
     └── workflows/                  # smoke (PR) · quarantine (semanal)
 ```
 
@@ -128,8 +140,8 @@ qa-agentic-toolkit/
 ## Quickstart
 
 ```bash
-git clone https://github.com/OWNER/REPO.git
-cd REPO
+git clone https://github.com/RuanVSouza/qa-agentic-toolkit.git
+cd qa-agentic-toolkit
 npm install
 npx playwright install --with-deps chromium
 
@@ -137,13 +149,13 @@ cp .env.example .env      # opcional: só é preciso para o reporter de issues
 npx playwright test       # roda a suíte inteira contra saucedemo.com
 ```
 
-Sem `GITHUB_TOKEN` no `.env`, o reporter entra em modo silencioso e a suíte roda igual — clonar e ver verde não depende de nenhuma credencial.
+Sem `JIRA_URL`, `JIRA_EMAIL` e `JIRA_TOKEN` no `.env`, o reporter entra em modo silencioso e a suíte roda igual — clonar e ver verde não depende de nenhuma credencial.
 
 ```bash
-npx playwright test --grep @QA-42     # só os CTs de um card
+npx playwright test --grep @KAN-42    # só os CTs de um card
 npm run test:smoke                    # health check + CTs @smoke
 npm run test:quarantine               # só os flaky em observação
-node scripts/detect-flaky.js "@QA-42" 10
+node scripts/detect-flaky.js "@KAN-42" 10
 ```
 
 ---
@@ -154,7 +166,7 @@ Este repo é a adaptação pública de um sistema que operei em produção. A ar
 
 | Sistema original | Aqui | Por quê |
 |---|---|---|
-| Jira (`PROJ-1234`) | GitHub Issues (`#42`) | Mesmo conceito de card, API pública, roda de verdade |
+| Jira interno (`PROJ-1234`) | Painel Jira Cloud (`KAN-42`) | Mesmo fluxo de cards e automação real via REST API v3 |
 | Campo customizado de QA | Seção `## QA` no corpo do issue | Sem custom field, mesma função de release notes |
 | Wiki interna | `docs/releases/*.md` | Versionado junto do código que ele descreve |
 | GitLab MR | GitHub PR | Rastreabilidade card → código |

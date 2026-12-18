@@ -40,7 +40,7 @@ export async function logout(page: Page): Promise<void> {
     return;
   }
   await menu.click();
-  await page.getByRole('link', { name: 'Logout' }).click();
+  await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
 }
 

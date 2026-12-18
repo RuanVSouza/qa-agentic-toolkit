@@ -11,12 +11,12 @@ detail — read the relevant doc on demand before executing that stage (see [Whe
 | | |
 |---|---|
 | **App under test** | [SauceDemo](https://www.saucedemo.com) — login, catalog, cart, checkout |
-| **Ticket tracker** | GitHub Issues, label `qa-card` |
+| **Ticket tracker** | Jira Cloud (project `KAN`) |
 | **Test runner** | Playwright + TypeScript |
 | **Specs live in** | `tests/<module>/<module>.spec.ts` |
 | **Coverage map** | `coverage/index.json` |
 | **Release docs** | `docs/releases/*.md` |
-| **Session memory** | `tasks/<issue-number>.md` |
+| **Session memory** | `tasks/<issue-key>.md` |
 
 Personas (`.env`, see `.env.example`): `standard_user`, `problem_user`, `performance_glitch_user`,
 `error_user`, `visual_user`, `locked_out_user`. Password is shared across all of them.
@@ -64,8 +64,8 @@ time. One run proves nothing about timing, async loading, or session state.
 **Never pass `--reporter` on the command line.** It overrides every reporter configured in
 `playwright.config.ts` and silently kills issue comments and webhook notifications.
 
-**Never put the issue number in a filename.** The file belongs to the module, not the ticket.
-Traceability lives in the `@QA-<n>` tag, `coverage/index.json`, and the commit message.
+**Never put the issue key in a filename.** The file belongs to the module, not the ticket.
+Traceability lives in the `@KAN-<n>` tag, `coverage/index.json`, and the commit message.
 
 **Watch the network in every test.** Register a `page.on('response', ...)` listener for
 `400, 401, 403, 404, 408, 429, 500, 502, 503, 504` and assert the collected list is empty. If a
@@ -79,14 +79,14 @@ Traceability lives in the `@QA-<n>` tag, `coverage/index.json`, and the commit m
 
 | Concept | Form |
 |---|---|
-| Ticket reference | GitHub issue number — `#42` |
-| Test tag | `@QA-42`, one per test, on every test of that ticket |
+| Ticket reference | Jira issue key — `KAN-42` |
+| Test tag | `@KAN-42`, one per test, on every test of that ticket |
 | Test case id | `CT01`, `CT02`, … — one scenario each, in the test title |
-| Spec grouping | `test.describe('[QA-42] Feature name', ...)` |
-| Smoke tag | `{ tag: ['@smoke', '@QA-42'] }` — happy path only, earned after a clean confirmation run |
-| Quarantine tag | `{ tag: ['@quarantine', '@QA-42'] }` — plus an entry in `coverage/quarantine-registry.json` |
-| Branch name | `qa/42-short-slug` |
-| Commit message | `test(qa): #42 — <what the feature does, in English>` |
+| Spec grouping | `test.describe('[KAN-42] Feature name', ...)` |
+| Smoke tag | `{ tag: ['@smoke', '@KAN-42'] }` — happy path only, earned after a clean confirmation run |
+| Quarantine tag | `{ tag: ['@quarantine', '@KAN-42'] }` — plus an entry in `coverage/quarantine-registry.json` |
+| Branch name | `qa/KAN-42-short-slug` |
+| Commit message | `test(qa): KAN-42 — <what the feature does, in English>` |
 
 ---
 

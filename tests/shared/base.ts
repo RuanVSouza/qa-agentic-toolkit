@@ -15,7 +15,7 @@ const SETTLE_MS = Number(process.env.SCREENSHOT_SETTLE_MS ?? 500);
 /**
  * Hosts excluded from the watcher, each with the reason it was approved.
  * Nothing goes in here without the user confirming the request is expected —
- * see CLAUDE.md, "Watch the network in every test".
+ * see AGENTS.md, "Watch the network in every test".
  *
  * - events.backtrace.io: SauceDemo's own third-party telemetry. The demo ships
  *   placeholder credentials (universe=UNIVERSE&token=TOKEN), so every submit
