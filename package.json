@@ -1,0 +1,22 @@
+{
+  "name": "qa-agentic-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic QA workflow: ticket -> Playwright spec -> traceable release -> release notes",
+  "license": "MIT",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep \"@health|@smoke\"",
+    "test:quarantine": "playwright test --grep @quarantine",
+    "test:release": "node scripts/run-release.js",
+    "flaky": "node scripts/detect-flaky.js",
+    "qa:verify": "node scripts/qa-verify.js",
+    "release:summary": "node scripts/release-summary.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^22.10.0",
+    "dotenv": "^16.4.7",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+.env
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# session memory - never committed
+tasks/*.md
+!tasks/README.md
+.playwright-mcp/
